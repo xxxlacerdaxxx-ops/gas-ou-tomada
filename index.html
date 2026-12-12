@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Gasolina ou tomada</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#111;--mut:#5c5c58;--con:#e4e4e0;--y:#ffe600}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a19;--ink:#f2f2ef;--mut:#a8a8a2;--con:#2c2c2a}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:30px;line-height:1.1;font-weight:600;margin:0 0 4px}
+p{margin:0}
+.sub{color:var(--mut);margin-bottom:18px;font-size:15px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+label{display:block;background:var(--con);padding:10px 12px}
+label span{display:block;font-size:13px;color:var(--mut)}
+input{width:100%;font-family:inherit;font-size:22px;font-weight:600;line-height:1.2;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);padding:4px 0;min-height:44px}
+input:focus{outline:none;border-bottom-color:var(--y);box-shadow:0 2px 0 var(--y)}
+.k{font-size:13px;color:var(--mut);margin:16px 0 8px}
+.v{margin:22px 0 0;padding:18px;background:var(--ink);color:var(--bg)}
+.v small{display:block;font-size:13px;opacity:.75}
+.v strong{display:block;font-size:30px;line-height:1.1;font-weight:600;margin:6px 0}
+.v mark{background:var(--y);color:#111;padding:0 6px}
+.bars{margin-top:18px;display:grid;gap:12px}
+.top{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.top em{font-style:normal;font-weight:700}
+.track{height:30px;background:var(--con);margin-top:5px}
+.fill{height:100%;background:var(--ink);transition:width .3s}
+.fill.win{background:var(--y)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.facts div{border-top:2px solid var(--ink);padding-top:8px}
+.facts span{display:block;font-size:13px;color:var(--mut)}
+.facts b{font-size:20px;font-weight:600}
+.note{font-size:12px;color:var(--mut);margin-top:20px}
+button{font:inherit;font-size:14px;background:none;color:var(--mut);border:1px solid var(--mut);padding:10px 14px;margin-top:14px;min-height:44px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Gasolina ou tomada?</h1>
+<p class="sub">Digite os preços de hoje e veja o que sai mais barato por km.</p>
+
+<p class="k">Preços</p>
+<div class="grid">
+<label><span>Gasolina (R$/l)</span><input id="pg" type="number" inputmode="decimal" step="0.01" min="0" value="7.50"></label>
+<label><span>Etanol (R$/l)</span><input id="pe" type="number" inputmode="decimal" step="0.01" min="0" value=""></label>
+<label><span>Energia (R$/kWh)</span><input id="pk" type="number" inputmode="decimal" step="0.0001" min="0" value="1.1122"></label>
+</div>
+
+<p class="k">Consumo do carro (Inmetro, ajuste com o seu real) e km por mês</p>
+<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<label><span>Gasolina (km/l)</span><input id="kg" type="number" inputmode="decimal" step="0.1" min="0" value="15.5"></label>
+<label><span>Etanol (km/l)</span><input id="ke" type="number" inputmode="decimal" step="0.1" min="0" value="11.8"></label>
+<label><span>Elétrico (km/kWh)</span><input id="kk" type="number" inputmode="decimal" step="0.1" min="0" value="4.2"></label>
+<label><span>Rodo por mês (km)</span><input id="km" type="number" inputmode="numeric" step="50" min="0" value="1500"></label>
+</div>
+
+<section class="v" aria-live="polite">
+<small id="vs">Compensa mais</small>
+<strong id="vt"></strong>
+<p id="vd"></p>
+</section>
+
+<div class="bars" id="bars"></div>
+
+<div class="facts" id="facts"></div>
+
+<button id="rst" type="button">Voltar aos valores padrão</button>
+<p class="note">Custo por km = preço ÷ consumo. Deixe o etanol em branco se não quiser comparar. Padrões: gasolina R$ 7,50, kWh da fatura EDP set/2026 (R$ 1,1122 com impostos), Atto 2 GS pelo Inmetro: 15,5 km/l gasolina, 11,8 km/l etanol e 4,2 km/kWh na cidade. Funciona sem internet.</p>
+</main>
+<script>
+{
+const ids=['pg','pe','pk','kg','ke','kk','km'];
+const $=i=>document.getElementById(i);
+const def={};ids.forEach(i=>def[i]=$(i).value);
+const brl=(v,d=2)=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const KEY='gasTomadaApp';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
+const num=i=>parseFloat(String($(i).value).replace(',','.'));
+function calc(){
+try{const s={};ids.forEach(i=>s[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+const km=num('km')||0;
+const opts=[
+{n:'Gasolina',a:'Abastecer com gasolina',c:num('pg')/num('kg'),p:'pg',k:'kg'},
+{n:'Etanol',a:'Abastecer com etanol',c:num('pe')/num('ke'),p:'pe',k:'ke'},
+{n:'Elétrico',a:'Carregar na tomada',c:num('pk')/num('kk'),p:'pk',k:'kk'}
+].filter(o=>isFinite(o.c)&&o.c>0);
+if(opts.length<2){$('vt').textContent='Preencha ao menos dois preços';$('vd').textContent='';$('bars').innerHTML='';$('facts').innerHTML='';return}
+const sorted=[...opts].sort((a,b)=>a.c-b.c);
+const best=sorted[0],next=sorted[1],max=sorted[sorted.length-1].c;
+$('vt').innerHTML='<mark>'+best.a+'</mark>';
+const pct=(1-best.c/next.c)*100,eco=(next.c-best.c)*km;
+$('vd').textContent=pct<0.5?'Praticamente empatado com '+next.n.toLowerCase()+'.':best.n+' sai '+Math.round(pct)+'% mais barato que '+next.n.toLowerCase()+(km?': '+brl(eco)+' a menos em '+km.toLocaleString('pt-BR')+' km por mês.':'.');
+$('bars').innerHTML=opts.map(o=>'<div><div class="top"><span>'+o.n+'</span><em>'+brl(o.c,3)+'/km</em></div><div class="track"><div class="fill'+(o===best?' win':'')+'" style="width:'+(o.c/max*100).toFixed(1)+'%"></div></div></div>').join('');
+const f=[];
+const el=opts.find(o=>o.n==='Elétrico'),fuels=opts.filter(o=>o.n!=='Elétrico');
+if(el&&fuels.length){const bf=fuels.reduce((a,b)=>a.c<b.c?a:b);f.push(['kWh empata com '+bf.n.toLowerCase()+' até',brl(bf.c*num('kk'))])}
+fuels.forEach(o=>{const other=opts.filter(x=>x!==o).reduce((a,b)=>a.c<b.c?a:b);f.push([o.n+' só compensa abaixo de',brl(other.c*num(o.k))+'/l'])});
+if(km)opts.forEach(o=>f.push(['Gasto por mês: '+o.n.toLowerCase(),brl(o.c*km)]));
+$('facts').innerHTML=f.map(x=>'<div><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+}
+ids.forEach(i=>$(i).addEventListener('input',calc));
+$('rst').addEventListener('click',()=>{ids.forEach(i=>$(i).value=def[i]);calc()});
+calc();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
